@@ -1,0 +1,723 @@
+<!-- palofsc: Flappy Bird x2 Điểm + Main Menu + Bảng Xếp Hạng -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flappy Bird - Main Menu - Bảng Xếp Hạng</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        background: #1a1a2e;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        font-family: 'Courier New', monospace;
+        overflow: hidden;
+        gap: 30px;
+    }
+    #gameWrapper {
+        display: flex;
+        gap: 30px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 20px;
+    }
+    #gameContainer {
+        position: relative;
+        border: 3px solid #ff6b6b;
+        border-radius: 10px;
+        box-shadow: 0 0 30px rgba(255,107,107,0.5);
+        flex-shrink: 0;
+        width: 420px;
+        height: 640px;
+    }
+    canvas {
+        display: block;
+        background: linear-gradient(180deg, #4dc9f6 0%, #bce3ff 60%, #7ec850 60%, #5a9e3a 100%);
+        border-radius: 7px;
+        cursor: pointer;
+    }
+
+    /* ───── MAIN MENU ───── */
+    #mainMenu {
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 30;
+        background: rgba(0,0,0,0.75);
+        border-radius: 7px;
+    }
+    #mainMenu.hidden { display: none; }
+    #mainMenu .menu-title {
+        font-size: 52px;
+        font-weight: bold;
+        color: #FFD700;
+        text-shadow: 4px 4px 0 #000, 0 0 30px #FFD700;
+        margin-bottom: 5px;
+        animation: titleFloat 2s ease-in-out infinite;
+        letter-spacing: 3px;
+    }
+    #mainMenu .menu-subtitle {
+        font-size: 18px;
+        color: #ff6b6b;
+        text-shadow: 2px 2px 0 #000;
+        margin-bottom: 40px;
+        letter-spacing: 2px;
+    }
+    #mainMenu .menu-btn {
+        width: 240px;
+        padding: 14px 0;
+        margin: 8px 0;
+        font-size: 22px;
+        font-weight: bold;
+        font-family: 'Courier New', monospace;
+        border: 3px solid #FFD700;
+        border-radius: 30px;
+        background: rgba(0,0,0,0.6);
+        color: white;
+        cursor: pointer;
+        transition: all 0.3s;
+        letter-spacing: 1px;
+        text-align: center;
+    }
+    #mainMenu .menu-btn:hover {
+        background: #FFD700;
+        color: #1a1a2e;
+        transform: scale(1.08);
+        box-shadow: 0 0 25px rgba(255,215,0,0.6);
+    }
+    #mainMenu .menu-btn.highlight {
+        background: #FFD700;
+        color: #1a1a2e;
+        transform: scale(1.08);
+        box-shadow: 0 0 25px rgba(255,215,0,0.6);
+    }
+    #mainMenu .menu-hint {
+        color: #aaa;
+        font-size: 13px;
+        margin-top: 25px;
+        text-shadow: 1px 1px 0 #000;
+    }
+    @keyframes titleFloat {
+        0%,100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+    .demo-bird-anim {
+        font-size: 50px;
+        animation: demoFly 1.5s ease-in-out infinite;
+        margin-bottom: 15px;
+    }
+    @keyframes demoFly {
+        0%,100% { transform: translateY(0) rotate(0deg); }
+        30% { transform: translateY(-25px) rotate(-15deg); }
+        60% { transform: translateY(5px) rotate(5deg); }
+    }
+
+    /* ───── IN-GAME UI ───── */
+    #scoreBoard {
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: white;
+        font-size: 48px;
+        font-weight: bold;
+        text-shadow: 3px 3px 0 #000;
+        z-index: 10;
+        pointer-events: none;
+        transition: transform 0.15s;
+    }
+    #scoreLabel {
+        position: absolute;
+        top: 75px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #FFD700;
+        font-size: 16px;
+        font-weight: bold;
+        text-shadow: 2px 2px 0 #000;
+        z-index: 10;
+        pointer-events: none;
+        opacity: 0.8;
+    }
+    #gameOver {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0,0,0,0.85);
+        color: #ff6b6b;
+        padding: 25px 35px;
+        border-radius: 15px;
+        text-align: center;
+        display: none;
+        z-index: 20;
+        border: 2px solid #ff6b6b;
+        min-width: 280px;
+    }
+    #gameOver h2 { font-size: 32px; margin-bottom: 8px; }
+    #gameOver p { font-size: 18px; color: white; margin-bottom: 12px; }
+    #gameOver .highlight { color: #FFD700; font-size: 22px; }
+    #gameOver .name-input {
+        display: flex; gap: 10px; justify-content: center;
+        align-items: center; margin: 10px 0; flex-wrap: wrap;
+    }
+    #gameOver .name-input input {
+        padding: 8px 12px; border-radius: 20px;
+        border: 2px solid #ff6b6b;
+        background: rgba(255,255,255,0.1); color: white;
+        font-size: 16px; width: 150px; text-align: center; outline: none;
+    }
+    #gameOver .name-input input:focus { border-color: #FFD700; }
+    #gameOver .name-input input::placeholder { color: #888; }
+    #gameOver button {
+        padding: 10px 25px; font-size: 18px;
+        background: #ff6b6b; color: white;
+        border: none; border-radius: 25px;
+        cursor: pointer; font-weight: bold; transition: all 0.3s;
+    }
+    #gameOver button:hover { background: #ff4444; transform: scale(1.05); }
+    #gameOver .btn-save {
+        background: #FFD700; color: #1a1a2e;
+        padding: 8px 20px; border: none; border-radius: 25px;
+        cursor: pointer; font-weight: bold; font-size: 16px; transition: all 0.3s;
+    }
+    #gameOver .btn-save:hover { background: #ffed4a; transform: scale(1.05); }
+    #gameOver .btn-menu {
+        background: #4dc9f6; color: #1a1a2e;
+        padding: 8px 20px; border: none; border-radius: 25px;
+        cursor: pointer; font-weight: bold; font-size: 16px; transition: all 0.3s;
+        margin-left: 8px;
+    }
+    #gameOver .btn-menu:hover { background: #7dd8ff; transform: scale(1.05); }
+    #instructions {
+        position: absolute;
+        bottom: 30px; left: 50%; transform: translateX(-50%);
+        color: white; font-size: 16px;
+        text-shadow: 1px 1px 0 #000;
+        pointer-events: none;
+        animation: blink 1.5s infinite;
+        z-index: 10;
+    }
+
+    /* ───── BẢNG XẾP HẠNG ───── */
+    #leaderboard {
+        background: rgba(0,0,0,0.7);
+        border: 2px solid #FFD700;
+        border-radius: 15px;
+        padding: 20px 25px;
+        min-width: 220px;
+        max-width: 280px;
+        box-shadow: 0 0 20px rgba(255,215,0,0.2);
+        backdrop-filter: blur(10px);
+        flex-shrink: 0;
+    }
+    #leaderboard h3 {
+        color: #FFD700; text-align: center; font-size: 22px;
+        margin-bottom: 15px; text-shadow: 2px 2px 0 #000;
+        letter-spacing: 2px; border-bottom: 2px solid #FFD700; padding-bottom: 8px;
+    }
+    #leaderboard .lb-item {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 6px 10px; margin: 4px 0; border-radius: 8px;
+        color: white; font-size: 16px; transition: all 0.3s;
+    }
+    #leaderboard .lb-item:nth-child(2) { background: rgba(255,215,0,0.15); }
+    #leaderboard .lb-item:nth-child(3) { background: rgba(192,192,192,0.1); }
+    #leaderboard .lb-item:nth-child(4) { background: rgba(205,127,50,0.1); }
+    #leaderboard .lb-item .rank { font-weight: bold; min-width: 30px; color: #FFD700; }
+    #leaderboard .lb-item .name { flex: 1; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #leaderboard .lb-item .score { font-weight: bold; color: #4dc9f6; min-width: 40px; text-align: right; }
+    #leaderboard .lb-empty { color: #888; text-align: center; padding: 20px 0; font-style: italic; }
+    #leaderboard .lb-item.top1 .rank { color: #FFD700; font-size: 20px; }
+    #leaderboard .lb-item.top1 .score { color: #FFD700; }
+    #leaderboard .lb-item.top2 .rank { color: #C0C0C0; }
+    #leaderboard .lb-item.top3 .rank { color: #CD7F32; }
+
+    .x2-popup {
+        position: absolute; top: 100px; left: 50%; transform: translateX(-50%);
+        color: #FFD700; font-size: 36px; font-weight: bold;
+        text-shadow: 3px 3px 0 #000, 0 0 20px #FFD700;
+        pointer-events: none; animation: x2Float 0.9s forwards; z-index: 15;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    @keyframes x2Float {
+        0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(0.5); }
+        100% { opacity: 0; transform: translateX(-50%) translateY(-80px) scale(1.5); }
+    }
+    @keyframes scorePop {
+        0% { transform: translateX(-50%) scale(1); }
+        50% { transform: translateX(-50%) scale(1.4); color: #FFD700; }
+        100% { transform: translateX(-50%) scale(1); }
+    }
+    .score-pop { animation: scorePop 0.3s ease; }
+
+    @media (max-width: 768px) {
+        #gameWrapper { flex-direction: column; align-items: center; gap: 15px; }
+        #leaderboard { min-width: 300px; max-width: 90%; }
+        #gameOver { padding: 20px; min-width: auto; width: 90%; }
+        #gameOver .name-input input { width: 120px; }
+        #gameContainer { width: 100%; max-width: 420px; height: auto; aspect-ratio: 420/640; }
+        canvas { width: 100%; height: 100%; }
+    }
+</style>
+</head>
+<body>
+
+<div id="gameWrapper">
+    <!-- GAME -->
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="420" height="640"></canvas>
+        
+        <!-- MAIN MENU -->
+        <div id="mainMenu">
+            <div class="demo-bird-anim">🐤</div>
+            <div class="menu-title">FLAPPY BIRD</div>
+            <div class="menu-subtitle">🔥 x2 POINTS MODE 🔥</div>
+            <div class="menu-btn" data-action="play">▶ CHƠI</div>
+            <div class="menu-btn" data-action="leaderboard">🏆 BẢNG XẾP HẠNG</div>
+            <div class="menu-hint">🖱️ Click để chọn | ⌨️ Phím ↑↓ ENTER</div>
+        </div>
+        
+        <!-- IN-GAME UI -->
+        <div id="scoreBoard">0</div>
+        <div id="scoreLabel">⭐ x2 POINTS</div>
+        <div id="gameOver">
+            <h2>💀 GAME OVER</h2>
+            <p>Điểm: <span id="finalScore">0</span></p>
+            <div class="name-input">
+                <input type="text" id="playerName" placeholder="Tên của bạn" maxlength="15">
+                <button class="btn-save" onclick="saveScore()">💾 Lưu</button>
+            </div>
+            <p style="font-size:14px;color:#FFD700;margin-bottom:12px;">⭐ Mỗi ống được x2 điểm!</p>
+            <div>
+                <button onclick="resetGame()">🔄 CHƠI LẠI</button>
+                <button class="btn-menu" onclick="goToMenu()">🏠 MENU</button>
+            </div>
+        </div>
+        <div id="instructions">🖱️ Nhấn SPACE hoặc CLICK để bay</div>
+    </div>
+    
+    <!-- BẢNG XẾP HẠNG -->
+    <div id="leaderboard">
+        <h3>🏆 BẢNG XẾP HẠNG</h3>
+        <div id="lbList">
+            <div class="lb-empty">Chưa có dữ liệu</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===== palofsc: Flappy Bird + Main Menu + Leaderboard =====
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreBoard = document.getElementById('scoreBoard');
+const scoreLabel = document.getElementById('scoreLabel');
+const gameOverDiv = document.getElementById('gameOver');
+const finalScoreSpan = document.getElementById('finalScore');
+const instructionsDiv = document.getElementById('instructions');
+const playerNameInput = document.getElementById('playerName');
+const lbList = document.getElementById('lbList');
+const mainMenu = document.getElementById('mainMenu');
+const menuBtns = mainMenu.querySelectorAll('.menu-btn');
+
+// ===== LEADERBOARD =====
+let leaderboard = JSON.parse(localStorage.getItem('flappyLeaderboard')) || [];
+
+function renderLeaderboard() {
+    if (leaderboard.length === 0) {
+        lbList.innerHTML = '<div class="lb-empty">Chưa có dữ liệu</div>';
+        return;
+    }
+    const sorted = [...leaderboard].sort((a, b) => b.score - a.score).slice(0, 5);
+    let html = '';
+    sorted.forEach((item, index) => {
+        const rankEmoji = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index+1}`;
+        const rankClass = index === 0 ? 'top1' : index === 1 ? 'top2' : index === 2 ? 'top3' : '';
+        html += `
+            <div class="lb-item ${rankClass}">
+                <span class="rank">${rankEmoji}</span>
+                <span class="name">${escapeHtml(item.name)}</span>
+                <span class="score">${item.score}</span>
+            </div>
+        `;
+    });
+    lbList.innerHTML = html;
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function saveScore() {
+    const nameInput = document.getElementById('playerName');
+    let name = nameInput.value.trim() || 'Anh Hùng';
+    if (name.length > 15) name = name.substring(0, 15);
+    
+    leaderboard.push({ name: name, score: parseInt(finalScoreSpan.textContent) });
+    if (leaderboard.length > 20) {
+        leaderboard.sort((a, b) => b.score - a.score);
+        leaderboard = leaderboard.slice(0, 20);
+    }
+    localStorage.setItem('flappyLeaderboard', JSON.stringify(leaderboard));
+    renderLeaderboard();
+    
+    const btn = document.querySelector('.btn-save');
+    btn.textContent = '✅ Đã lưu!';
+    btn.style.background = '#4CAF50';
+    setTimeout(() => {
+        btn.textContent = '💾 Lưu';
+        btn.style.background = '#FFD700';
+    }, 1500);
+}
+
+// ===== BIẾN GAME =====
+let bird, pipes, score, gameRunning, gameStarted;
+let frameCount = 0;
+let currentScreen = 'menu'; // 'menu' | 'game' | 'leaderboard'
+let menuSelectedIndex = 0;
+
+// ===== CẤU HÌNH =====
+const GRAVITY = 0.45;
+const JUMP_FORCE = -7.5;
+const PIPE_SPEED = 2.8;
+const PIPE_SPAWN_INTERVAL = 85;
+const PIPE_GAP = 145;
+const PIPE_WIDTH = 55;
+const BIRD_SIZE = 28;
+
+// ===== LỚP CHIM =====
+class Bird {
+    constructor() {
+        this.x = 100;
+        this.y = canvas.height / 2;
+        this.velocity = 0;
+        this.rotation = 0;
+        this.flapTimer = 0;
+    }
+    
+    update() {
+        this.velocity += GRAVITY;
+        this.y += this.velocity;
+        this.rotation = Math.min(Math.max(this.velocity * 4, -30), 90);
+        if (this.y < -10) { this.y = -10; this.velocity = 0; }
+        if (this.y > canvas.height + 10) { endGame(); }
+    }
+    
+    flap() { this.velocity = JUMP_FORCE; this.flapTimer = 8; }
+    
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation * Math.PI / 180);
+        ctx.fillStyle = '#FFD700';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, BIRD_SIZE/2, BIRD_SIZE/2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FF8C00'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = 'white';
+        ctx.beginPath(); ctx.arc(10, -5, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#111';
+        ctx.beginPath(); ctx.arc(12, -4, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FF6B35';
+        ctx.beginPath(); ctx.moveTo(18, -2); ctx.lineTo(28, 2); ctx.lineTo(18, 6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#FFA500';
+        ctx.beginPath(); ctx.ellipse(-5, -5, 12, 7, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FF8C00'; ctx.lineWidth = 1.5; ctx.stroke();
+        const wingFlap = Math.sin(this.flapTimer * 0.5) * 8;
+        ctx.fillStyle = '#FFA500';
+        ctx.beginPath(); ctx.ellipse(-8 + wingFlap, 8, 10, 6, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FF8C00';
+        ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-22, -10); ctx.lineTo(-22, 6); ctx.closePath(); ctx.fill();
+        if (this.flapTimer > 0) this.flapTimer--;
+        ctx.restore();
+    }
+    
+    getBounds() {
+        return { x: this.x - BIRD_SIZE/2 + 4, y: this.y - BIRD_SIZE/2.2 + 4,
+                 w: BIRD_SIZE - 8, h: BIRD_SIZE/1.1 - 8 };
+    }
+}
+
+// ===== LỚP ỐNG =====
+class Pipe {
+    constructor() {
+        this.x = canvas.width;
+        this.width = PIPE_WIDTH;
+        this.gapY = randomInt(100, canvas.height - 200);
+        this.passed = false;
+    }
+    update() { this.x -= PIPE_SPEED; return this.x + this.width > 0; }
+    draw(ctx) {
+        const pipeTopHeight = this.gapY - PIPE_GAP/2;
+        const pipeBottomY = this.gapY + PIPE_GAP/2;
+        this.drawPipe(ctx, this.x, 0, this.width, pipeTopHeight, false);
+        this.drawPipe(ctx, this.x, pipeBottomY, this.width, canvas.height - pipeBottomY, true);
+    }
+    drawPipe(ctx, x, y, w, h, isBottom) {
+        const gradient = ctx.createLinearGradient(x, 0, x + w, 0);
+        gradient.addColorStop(0, '#2ecc71'); gradient.addColorStop(0.4, '#27ae60');
+        gradient.addColorStop(0.6, '#1e8449'); gradient.addColorStop(1, '#145a32');
+        ctx.fillStyle = gradient; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#0e3d20'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+        const lipHeight = 25; const lipExtra = 8;
+        if (isBottom) {
+            ctx.fillStyle = '#2ecc71'; ctx.fillRect(x - lipExtra/2, y - 2, w + lipExtra, lipHeight);
+            ctx.strokeStyle = '#0e3d20'; ctx.strokeRect(x - lipExtra/2, y - 2, w + lipExtra, lipHeight);
+            ctx.fillStyle = '#58d68d'; ctx.fillRect(x + 4, y, w - 8, 5);
+        } else {
+            ctx.fillStyle = '#2ecc71'; ctx.fillRect(x - lipExtra/2, y + h - lipHeight + 2, w + lipExtra, lipHeight);
+            ctx.strokeStyle = '#0e3d20'; ctx.strokeRect(x - lipExtra/2, y + h - lipHeight + 2, w + lipExtra, lipHeight);
+            ctx.fillStyle = '#58d68d'; ctx.fillRect(x + 4, y + h - lipHeight + 8, w - 8, 5);
+        }
+    }
+    getTopBounds() {
+        const pipeTopHeight = this.gapY - PIPE_GAP/2;
+        return { x: this.x, y: 0, w: this.width, h: pipeTopHeight };
+    }
+    getBottomBounds() {
+        const pipeBottomY = this.gapY + PIPE_GAP/2;
+        return { x: this.x, y: pipeBottomY, w: this.width, h: canvas.height - pipeBottomY };
+    }
+}
+
+// ===== HÀM TIỆN ÍCH =====
+function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function checkCollision(rect1, rect2) {
+    return rect1.x < rect2.x + rect2.w && rect1.x + rect1.w > rect2.x &&
+           rect1.y < rect2.y + rect2.h && rect1.y + rect1.h > rect2.y;
+}
+
+// ===== HIỆU ỨNG X2 =====
+function showX2Popup() {
+    const popup = document.createElement('div');
+    popup.className = 'x2-popup';
+    popup.textContent = '⭐ x2!';
+    document.getElementById('gameContainer').appendChild(popup);
+    setTimeout(() => popup.remove(), 900);
+}
+
+// ===== MAIN MENU =====
+function updateMenuHighlight() {
+    menuBtns.forEach((btn, i) => {
+        btn.classList.toggle('highlight', i === menuSelectedIndex);
+    });
+}
+
+function goToMenu() {
+    currentScreen = 'menu';
+    gameRunning = false;
+    gameStarted = false;
+    mainMenu.classList.remove('hidden');
+    gameOverDiv.style.display = 'none';
+    instructionsDiv.style.display = 'none';
+    scoreBoard.style.display = 'none';
+    scoreLabel.style.display = 'none';
+    menuSelectedIndex = 0;
+    updateMenuHighlight();
+    renderLeaderboard();
+}
+
+function startFromMenu() {
+    currentScreen = 'game';
+    mainMenu.classList.add('hidden');
+    scoreBoard.style.display = 'block';
+    scoreLabel.style.display = 'block';
+    initGame();
+}
+
+// ===== ĐIỀU KHIỂN GAME =====
+function initGame() {
+    bird = new Bird();
+    pipes = [];
+    score = 0;
+    gameRunning = true;
+    gameStarted = false;
+    frameCount = 0;
+    scoreBoard.textContent = '0';
+    scoreBoard.classList.remove('score-pop');
+    gameOverDiv.style.display = 'none';
+    instructionsDiv.style.display = 'block';
+    scoreLabel.style.display = 'block';
+}
+
+function startGame() {
+    if (!gameStarted && gameRunning) {
+        gameStarted = true;
+        bird.flap();
+        instructionsDiv.style.display = 'none';
+    }
+}
+
+function endGame() {
+    if (!gameRunning) return;
+    gameRunning = false;
+    gameStarted = false;
+    finalScoreSpan.textContent = score;
+    gameOverDiv.style.display = 'block';
+    scoreLabel.style.display = 'none';
+    document.getElementById('playerName').value = '';
+    const saveBtn = document.querySelector('.btn-save');
+    if (saveBtn) { saveBtn.textContent = '💾 Lưu'; saveBtn.style.background = '#FFD700'; }
+}
+
+function resetGame() {
+    initGame();
+}
+
+function update() {
+    if (!gameRunning) return;
+    frameCount++;
+    bird.update();
+    if (bird.y + BIRD_SIZE/2 > canvas.height) { endGame(); return; }
+    if (frameCount % PIPE_SPAWN_INTERVAL === 0 && gameStarted) {
+        pipes.push(new Pipe());
+    }
+    for (let i = pipes.length - 1; i >= 0; i--) {
+        const pipe = pipes[i];
+        const isAlive = pipe.update();
+        const birdBounds = bird.getBounds();
+        if (checkCollision(birdBounds, pipe.getTopBounds()) || 
+            checkCollision(birdBounds, pipe.getBottomBounds())) {
+            endGame(); return;
+        }
+        if (!pipe.passed && pipe.x + pipe.width < bird.x) {
+            pipe.passed = true;
+            score += 2;
+            scoreBoard.textContent = score;
+            showX2Popup();
+            scoreBoard.classList.remove('score-pop');
+            void scoreBoard.offsetWidth;
+            scoreBoard.classList.add('score-pop');
+        }
+        if (!isAlive) pipes.splice(i, 1);
+    }
+}
+
+// ===== VẼ =====
+function drawBackground() {
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    drawCloud(50 + (frameCount * 0.3) % 500, 60, 40);
+    drawCloud(200 + (frameCount * 0.5) % 500, 100, 50);
+    drawCloud(350 + (frameCount * 0.4) % 500, 50, 35);
+    drawCloud(500 + (frameCount * 0.35) % 500, 90, 45);
+    ctx.fillStyle = '#8B4513'; ctx.fillRect(300, canvas.height - 80, 40, 40);
+    ctx.fillStyle = '#A0522D'; ctx.beginPath();
+    ctx.moveTo(290, canvas.height - 80); ctx.lineTo(320, canvas.height - 105);
+    ctx.lineTo(350, canvas.height - 80); ctx.fill();
+    ctx.fillStyle = '#8B4513'; ctx.fillRect(60, canvas.height - 60, 30, 30);
+    ctx.fillStyle = '#A0522D'; ctx.beginPath();
+    ctx.moveTo(55, canvas.height - 60); ctx.lineTo(75, canvas.height - 80);
+    ctx.lineTo(95, canvas.height - 60); ctx.fill();
+}
+
+function drawCloud(x, y, size) {
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.arc(x + size * 0.8, y - size * 0.3, size * 0.7, 0, Math.PI * 2);
+    ctx.arc(x + size * 1.5, y, size * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBackground();
+    if (currentScreen === 'game') {
+        pipes.forEach(pipe => pipe.draw(ctx));
+        bird.draw(ctx);
+    }
+    ctx.fillStyle = '#5a9e3a'; ctx.fillRect(0, canvas.height - 15, canvas.width, 15);
+    ctx.fillStyle = '#4a7a2e'; ctx.fillRect(0, canvas.height - 3, canvas.width, 3);
+    ctx.fillStyle = '#6db33f';
+    for (let i = 0; i < canvas.width; i += 15) {
+        const grassHeight = 5 + Math.sin(i * 0.3 + frameCount * 0.05) * 3;
+        ctx.fillRect(i, canvas.height - 18 - grassHeight, 8, grassHeight + 3);
+    }
+}
+
+function gameLoop() {
+    if (currentScreen === 'game') update();
+    if (currentScreen === 'menu') frameCount++;
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+// ===== EVENT LISTENERS =====
+// Menu click
+menuBtns.forEach((btn, index) => {
+    btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        if (action === 'play') startFromMenu();
+        if (action === 'leaderboard') {
+            menuSelectedIndex = 1;
+            updateMenuHighlight();
+        }
+    });
+});
+
+// Bàn phím menu + game
+document.addEventListener('keydown', (e) => {
+    if (currentScreen === 'menu') {
+        if (e.code === 'ArrowUp') {
+            e.preventDefault();
+            menuSelectedIndex = (menuSelectedIndex - 1 + 3) % 3;
+            updateMenuHighlight();
+        }
+        if (e.code === 'ArrowDown') {
+            e.preventDefault();
+            menuSelectedIndex = (menuSelectedIndex + 1) % 3;
+            updateMenuHighlight();
+        }
+        if (e.code === 'Enter' || e.code === 'Space') {
+            e.preventDefault();
+            const actions = ['play', 'leaderboard', 'quit'];
+            const selectedAction = actions[menuSelectedIndex];
+            if (selectedAction === 'play') startFromMenu();
+        }
+        return;
+    }
+
+    if (currentScreen === 'game') {
+        if (e.code === 'Space') {
+            e.preventDefault();
+            if (!gameStarted && gameRunning) startGame();
+            else if (gameRunning) bird.flap();
+        }
+        if (e.code === 'KeyR' && !gameRunning) resetGame();
+        if (e.code === 'Escape' && !gameRunning) goToMenu();
+    }
+});
+
+// Click canvas khi trong game
+canvas.addEventListener('click', () => {
+    if (currentScreen === 'game') {
+        if (!gameStarted && gameRunning) startGame();
+        else if (gameRunning) bird.flap();
+    }
+});
+
+canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (currentScreen === 'game') {
+        if (!gameStarted && gameRunning) startGame();
+        else if (gameRunning) bird.flap();
+    }
+});
+
+// ===== KHỞI ĐỘNG =====
+goToMenu();
+renderLeaderboard();
+gameLoop();
+</script>
+</body>
+</html>
